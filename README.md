@@ -2,6 +2,9 @@
 
 Windows에서 CPU와 코어별 부하, RAM, 디스크 읽기·쓰기 속도를 1초 간격으로 확인하는 한국어 대시보드입니다. NVIDIA NVML을 사용할 수 있으면 첫 번째 GPU의 사용률, 온도, 전력과 VRAM도 표시합니다.
 
+<img width="2560" height="1452" alt="image" src="https://github.com/user-attachments/assets/bbb6b482-8837-45dc-b53a-531ec866d8b7" />
+
+
 ## 실행
 
 Windows와 Python 3.10 이상이 필요합니다. 저장소 루트에서 PowerShell로 실행합니다.
