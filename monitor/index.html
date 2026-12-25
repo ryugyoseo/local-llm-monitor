@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM Monitor · 실시간 추론</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a111a;color:#edf4fb;font:14px "Segoe UI","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;--mint:#5de6bb;--blue:#81b7ff;--ink:#95a9be;--line:#263647}
+main{margin:auto;max-width:1260px;padding:24px 32px}header,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}header{padding-bottom:18px;border-bottom:1px solid var(--line)}header b{font-size:18px}header svg{vertical-align:middle;margin-right:10px}small,.note,footer{font-size:12px;color:var(--ink)}#source{color:var(--mint)}h1{font-size:25px;letter-spacing:-.7px;margin:0 0 5px}h2{font-size:15px;margin:0}#hero{margin:21px 0}#badge{border-radius:20px;background:#153832;color:var(--mint);padding:7px 15px;font-weight:bold}
+section{background:#101c29;border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0}.grid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.cards section{padding:14px 18px}.val{font-size:29px;font-weight:600;line-height:1.5;white-space:nowrap}.mint{color:var(--mint)}.blue{color:var(--blue)}.track{background:#223346;height:6px;border-radius:8px;overflow:hidden}.bar{height:100%;border-radius:8px;background:var(--blue);transition:none}.resource{margin-top:13px}.resource .row{margin-bottom:6px;font-size:13px;color:#bccbda}.resource b{color:white}canvas{display:block;width:100%;height:135px;margin:12px 0}.sub{display:flex;gap:20px;flex-wrap:wrap;color:var(--ink);font-size:13px}.sub b{color:#eef4fc;margin-left:5px}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}td,th{padding:9px 6px;border-bottom:1px solid var(--line);font-size:13px}th{font-size:12px;font-weight:400;color:var(--ink)}th:first-child,td:first-child{text-align:left}tr:last-child td{border-bottom:none}.scroll{overflow:auto;max-height:260px;margin-top:8px}button{cursor:pointer;background:#182737;color:#a8bed3;border:1px solid #32465a;padding:4px 9px;border-radius:6px;margin-left:5px}button:hover,button.on{background:#1c493f;color:var(--mint);border-color:#377e70}footer{margin:13px 1px;line-height:1.8}#clock{margin-left:12px}
+@media(max-width:850px){main{padding:16px}.grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}.val{font-size:24px}h1{font-size:21px}#clock{display:none}}
+#usage{border-top:1px solid #364b60;margin-top:20px;padding-top:17px;min-width:0}
+.grid>section{display:flex;flex-direction:column}
+.grid canvas,.grid .track{flex-shrink:0}
+#meters{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
+.ctxHeader{margin-top:auto;flex-wrap:wrap}
+.usageInfo{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:start;gap:12px;margin:12px 0 4px;font-size:12px;line-height:1.65;word-break:keep-all}
+.usageInfo>span:last-child{text-align:right}
+#summary{white-space:pre-line}
+#usage .filters{gap:5px}
+#usage th,#usage td{padding-inline:4px}
+@media(max-width:1040px) and (min-width:851px){.grid>section{padding-inline:12px}.usageInfo{font-size:11px;gap:6px}}
+@media(max-width:540px){.usageInfo{grid-template-columns:1fr;gap:4px}.usageInfo>span:last-child{text-align:left}}
+#usage .row{flex-wrap:wrap}select,#csv{font:inherit;font-size:12px;background:#182737;color:#cce0f6;border:1px solid #32465a;padding:5px 8px;border-radius:6px;text-decoration:none}#csv{color:var(--mint)}.filters{display:flex;gap:6px;flex-wrap:wrap}#usage td{padding:7px 6px}#usage .note{line-height:1.8}
+#efforts{display:flex;gap:4px;flex-wrap:wrap}#efforts button{margin:0;padding:7px 13px;font-size:13px}#efforts button[aria-pressed=true]{background:var(--mint);color:#0b2823;border-color:var(--mint);font-weight:bold}#efforts button:disabled{opacity:.65}#reasonPanel{padding:14px 18px;margin-bottom:14px}#reasonPanel .row{flex-wrap:wrap}#hint{margin-top:10px;line-height:1.6}#confirmed{color:var(--mint);margin-left:12px}
+#hero{flex-wrap:wrap}
+.cards{grid-template-columns:1fr 1.15fr 2.25fr}
+.stat{display:flex;flex-direction:column;justify-content:space-between;gap:9px}
+.stat .row{flex-wrap:wrap;gap:4px;font-size:13px;color:#b8c9dc}
+.stat h2{color:#edf4fb}
+.stat .row b{font-size:clamp(16px,1.7vw,21px);white-space:nowrap}
+#coreGrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin:10px 0}
+.coreCell{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgb(var(--rgb)/.78);border-radius:6px;display:grid;place-content:center;height:56px;text-align:center;background:#0a1420;color:#fff;font-size:12px;font-weight:600;text-shadow:0 1px 3px #07111b}
+.coreCell:before{content:"";position:absolute;inset:auto 0 0;height:var(--level,0%);background:linear-gradient(to top,rgb(var(--rgb)/.33),rgb(var(--rgb)/.59));box-shadow:inset 0 2px rgb(var(--rgb));z-index:-1;transition:none}
+.coreCell small{color:#f1f7ff;font-size:10px;margin-top:3px}
+.resource.inference .track,.resource.inference .bar{border-radius:0}
+.resource.inference .track{height:9px;background:#322940}
+.resource.inference .row,.resource.inference b{color:#d2a1ff}
+#llm:empty{display:none}
+@media(prefers-reduced-motion:reduce){.coreCell:before{transition:none}}
+.coreKey{display:flex;flex-wrap:wrap;gap:5px 14px;color:var(--ink);font-size:12px}
+@media(max-width:990px){.cards{grid-template-columns:1fr 1fr}.corePanel{grid-column:1/-1}}
+@media(max-width:550px){#coreGrid{grid-template-columns:repeat(6,1fr)}.cards{grid-template-columns:1fr}.coreKey{gap:6px}}
+</style>
+<main>
+<header><b><svg width="33" height="33" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#173e3b"/><path d="M5 19H11L15 9L21 27L25 16H31" stroke="#5de6bb" fill="none" stroke-width="3" stroke-linejoin="round"/></svg>LLM Monitor</b><div><span id="source">연결 확인 중</span><small id="clock"></small></div></header>
+<div class="row" id="hero"><div><h1 id="name">로컬 모니터</h1><div class="note" id="mode"></div></div><div><span id="badge">연결 중</span></div></div>
+<section id="reasonPanel">
+<div class="row"><div><h2>추론 모드 <small id="confirmed" aria-live="polite"></small></h2></div>
+<div id="efforts" role="group" aria-label="다음 요청의 추론 모드">
+<button data-value="client" title="앱에서 지정한 설정 우선">클라이언트 우선</button>
+<button data-value="off" title="추론 끄기">Off</button>
+<button data-value="low" title="짧은 질문">Low</button>
+<button data-value="high" title="복잡한 코드 분석">High</button>
+<button data-value="xhigh" title="가장 높은 추론 강도">XHigh</button></div></div>
+<div class="note" id="hint"></div></section>
+<div class="cards">
+<section class="stat"><div class="row"><h2>누적 토큰</h2><small>이번 세션</small></div>
+<div class="row"><span>처리 입력</span><b class="blue" id="inp">—</b></div>
+<div class="row"><span>생성</span><b class="mint" id="out">—</b></div>
+<small>입력 캐시 제외 · 추론 포함</small></section>
+<section class="stat"><div class="row"><h2>요청 현황</h2><small id="done"></small></div>
+<div class="row"><span id="speedTitle">최근 완료 속도</span><b class="mint" id="speed">—</b></div>
+<div class="row"><span>처리 중 / 대기</span><b class="blue" id="queue">—</b></div>
+<small id="avg"></small></section>
+<section class="corePanel"><div class="row"><h2 id="coreTitle">CPU 코어 활동</h2></div>
+<div id="coreGrid"></div>
+<div class="coreKey"><span style="color:#32ffbf">● 추론 허용</span><span style="color:#ff952e">■ 추론 제외</span></div></section>
+</div>
+<div class="grid">
+<section><div class="row"><h2>실시간 부하</h2><small>최근 60초</small></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums">
+<span class="mint">● CPU 전체 <b id="load-cpu">—</b></span>
+<span title="전체 CPU 시간 중 llama-server.exe가 사용한 비율입니다." style="color:#d2a1ff;cursor:help">● 추론 CPU <b id="load-llmcpu">—</b></span>
+<span class="blue">● GPU <b id="load-gpu">—</b></span>
+</div>
+<canvas id="chart" style="height:190px;margin:8px 0" aria-label="최근 60초 CPU 전체, 추론 CPU, GPU 사용률. 전체 사용률 기준 100%"></canvas>
+<div style="display:flex;gap:6px 18px;flex-wrap:wrap;margin-bottom:18px;font-size:12px">
+<span style="color:#ff8585"><i style="display:inline-block;width:19px;border-top:2px dashed;vertical-align:middle"></i> CPU 전체 사용률 100%</span>
+<span style="color:#ffbd73"><i style="display:inline-block;width:19px;border-top:2px dashed;vertical-align:middle"></i> 추론 CPU 허용 한도 75%</span>
+</div>
+<div class="row" style="margin-top:8px"><h2>GPU 온도</h2><small><span style="color:#ff9d6b">●</span> 최근 60초 · °C</small></div>
+<canvas id="tempChart" style="height:110px"></canvas>
+<div class="row" style="margin-top:8px"><h2>SSD 사용량</h2><small><span style="color:#7fd4c1">● 읽기</span>　<span style="color:#e6a1c8">● 쓰기</span>　최근 60초 · MB/s</small></div>
+<canvas id="ssdChart" style="height:110px"></canvas>
+<div class="row ctxHeader"><h2 id="ctxTitle">컨텍스트</h2><small id="ctx"></small></div>
+<div class="track" style="margin:10px 0"><div class="bar" id="ctxbar"></div></div>
+<div class="sub" id="task"></div></section>
+<section><div class="row"><h2>PC 사용량</h2><small id="power"></small></div><div id="meters"></div>
+<div class="sub" style="margin-top:14px" id="llm"></div>
+<div id="usage">
+<div class="row"><h2>누적 사용률</h2><div class="filters">
+<select id="period" aria-label="기간"><option value="today">오늘</option><option value="hour">최근 1시간</option><option value="day">최근 24시간</option><option value="week">최근 7일</option><option value="all">전체 기간</option></select>
+<select id="scope" aria-label="상태"><option value="all">전체 가동</option><option value="active">요청 처리 중</option><option value="idle">대기 중</option></select>
+<select id="profile" aria-label="모델"><option value="all">전체 모델</option><option value="E">E75</option><option value="F">F75</option></select>
+<a id="csv" href="/history.csv">CSV 저장 ↓</a></div></div>
+<div class="note usageInfo"><span id="summary">기록 확인 중</span><span>약 1초 간격 표본 기준 추정<br>95% 이상에는 100% 포함</span></div>
+<div class="scroll"><table><thead><tr><th>측정 항목</th><th>평균</th><th>최대</th><th>100% 시간</th><th>100% 비율</th></tr></thead><tbody id="usageRows"></tbody></table></div>
+</div></section>
+</div>
+<section><div class="row"><h2>최근 요청</h2><small>최대 20건</small></div>
+<div class="scroll"><table><thead><tr><th>요청 ID</th><th>입력</th><th>생성</th><th>tok/s</th><th>처리 시간</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<footer>이 PC에서만 표시 · 약 1초마다 갱신 · 요청 본문 수집 없음<br>현재 요청의 토큰 수는 엔진 로그 주기로 갱신됩니다. 추론 전용 토큰 수, 도구 실행 결과, 답변의 정확도는 공식 지표만으로 판단할 수 없습니다.</footer>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+function write(el,value){if(el.textContent!==String(value))el.textContent=value}
+const set=(i,v)=>write($(i),v), formats=[];
+function fmt(v,d=0){
+ if(v==null)return '—';
+ formats[d]??=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:d,minimumFractionDigits:d});
+ return formats[d].format(v)
+}
+const history60=[];let previous='',last;
+function prepareCanvas(c,w,h,z){
+ const width=Math.round(w*z),height=Math.round(h*z);
+ if(c.width!==width)c.width=width;
+ if(c.height!==height)c.height=height;
+ const g=c.getContext('2d');
+ g.setTransform(1,0,0,1,0,0);
+ g.clearRect(0,0,width,height);
+ g.setTransform(z,0,0,z,0,0);
+ g.lineWidth=1;
+ g.font='11px Segoe UI';
+ return g;
+}
+function plot(){
+ const c=$('chart'),w=c.clientWidth,h=c.clientHeight,z=devicePixelRatio||1;
+ const g=prepareCanvas(c,w,h,z),now=Date.now(),lastPoint=history60.at(-1);
+ const y=v=>24+(100-v)*(h-34)/100;
+ g.textBaseline='middle';
+ for(const p of [100,75,50,25,0]){
+  const rule=p===100?'#ff8585':p===75?'#ffbd73':null;
+  g.fillStyle=rule||'#9cafc2';g.fillText(p+'%',0,y(p));
+  g.strokeStyle=rule||'#253647';g.setLineDash(rule?[6,4]:[]);
+  g.beginPath();g.moveTo(38,y(p));g.lineTo(w-3,y(p));g.stroke();
+ }
+ g.setLineDash([]);g.lineWidth=2;g.lineJoin='round';
+ for(const [key,color] of [['cpu','#5de6bb'],['gpu','#81b7ff'],['llmcpu','#d2a1ff']]){
+  const value=lastPoint?.[key];
+  set('load-'+key,Number.isFinite(value)?fmt(value,1)+'%':'—');
+  g.strokeStyle=color;g.beginPath();let prev=0;
+  for(const a of history60){
+   if(!Number.isFinite(a[key])||now-a.t>60000){prev=0;continue}
+   const x=w-3-(now-a.t)/60000*(w-41);
+   if(!prev||a.t-prev>3500)g.moveTo(x,y(a[key]));else g.lineTo(x,y(a[key]));
+   prev=a.t;
+  }
+  g.stroke();
+ }
+}
+function plotTemp(){
+ const c=$('tempChart'),w=c.clientWidth,h=c.clientHeight,z=devicePixelRatio||1;const g=prepareCanvas(c,w,h,z);
+ const pts=history60.filter(a=>a.temp!=null);
+ if(!pts.length){g.fillStyle='#8ea3b9';g.fillText('GPU 온도 데이터 없음',44,h/2+4);return}
+ let lo=Math.min(...pts.map(a=>a.temp)),hi=Math.max(...pts.map(a=>a.temp));
+ if(hi-lo<8){const mid=(lo+hi)/2;lo=mid-4;hi=mid+4}
+ lo=Math.floor(lo-2);hi=Math.ceil(hi+2);if(hi<=lo)hi=lo+1;const L=38;
+ for(let i=0;i<=4;i++){const y=h-9-(h-18)*i/4;g.fillStyle='#8ea3b9';g.fillText(Math.round(lo+(hi-lo)*i/4)+'°C',0,y+4);g.fillStyle='#253647';g.fillRect(L,y,w-L,1);g.fillStyle='#8ea3b9'}
+ g.strokeStyle='#ff9d6b';g.lineWidth=2;g.beginPath();let prev=0;
+ for(const a of pts){const x=w-3-(Date.now()-a.t)/60000*(w-L-3),y=9+(hi-a.temp)/(hi-lo)*(h-18);
+ if(a.t-prev>3500)g.moveTo(x,y);else g.lineTo(x,y);prev=a.t}g.stroke()}
+function plotSsd(){
+ const c=$('ssdChart'),w=c.clientWidth,h=c.clientHeight,z=devicePixelRatio||1;const g=prepareCanvas(c,w,h,z);
+ const pts=history60.filter(a=>a.ssd_read!=null||a.ssd_write!=null);
+ if(!pts.length){g.fillStyle='#8ea3b9';g.fillText('SSD 데이터 없음',44,h/2+4);return}
+ let hi=0;for(const a of pts){hi=Math.max(hi,a.ssd_read||0,a.ssd_write||0)}
+ hi=Math.max(1,Math.ceil(hi*1.25));const L=44;
+ for(let i=0;i<=4;i++){const y=h-9-(h-18)*i/4;g.fillStyle='#8ea3b9';g.fillText((hi*i/4).toFixed(hi<10?1:0),0,y+4);g.fillStyle='#253647';g.fillRect(L,y,w-L,1);g.fillStyle='#8ea3b9'}
+ for(const [key,color] of [['ssd_read','#7fd4c1'],['ssd_write','#e6a1c8']]){
+ g.strokeStyle=color;g.lineWidth=2;g.beginPath();let prev=0;
+ for(const a of pts){if(a[key]==null)continue;const x=w-3-(Date.now()-a.t)/60000*(w-L-3),y=9+(hi-(a[key]||0))/hi*(h-18);
+ if(a.t-prev>3500)g.moveTo(x,y);else g.lineTo(x,y);prev=a.t}g.stroke()}
+}
+const meters=[
+ ['CPU 전체','cpu',100,'#5de6bb'],['추론 CPU','llmcpu',100,'#d2a1ff'],
+ ['GPU','gpu',100,'#81b7ff'],['VRAM','vram','vmax','#b2a3ff'],['RAM','ram','rmax','#f2bb79'],
+ ['SSD 읽기','ssd_read',500,'#7fd4c1'],['SSD 쓰기','ssd_write',500,'#e6a1c8']
+].map(([name,key,limit,color])=>{
+ const box=document.createElement('div');
+ box.className=key==='llmcpu'?'resource inference':'resource';
+ box.innerHTML='<div class="row">'+name+'<b></b></div><div class="track"><div class="bar"></div></div>';
+ $('meters').append(box);
+ const label=box.querySelector('b'),bar=box.querySelector('.bar');
+ bar.style.background=color;
+ return d=>{
+  const v=d[key],max=typeof limit==='string'?d[limit]:limit;
+  write(label,limit===100?fmt(v,1)+'%':limit===500?fmt(v,1)+' MB/s':fmt(v,2)+' / '+fmt(max,1)+' GiB');
+  bar.style.width=(v==null||!max?0:Math.min(100,100*v/max)).toFixed(2)+'%';
+ }
+});
+function rows(d){
+ const all=[...(d.rows||[]).map(r=>[d.session,r,false]),...(d.previous?.rows||[]).map(r=>[d.previous.session,r,true])].slice(0,20);
+ const id=JSON.stringify(all);if(id===previous)return;previous=id;
+ $('rows').innerHTML=all.map(([session,r,old])=>{
+ return '<tr><td>'+(old?'이전 ':'')+'#'+r.id+'</td><td>'+fmt(r.tokens)+'</td><td>'+fmt(r.generated)+'</td><td>'+fmt(r.rate,1)+'</td><td>'+fmt(r.duration,2)+'초</td></tr>'
+ }).join('')||'<tr><td colspan="5">완료된 요청이 없습니다.</td></tr>'
+}
+const names={client:'클라이언트 우선',off:'Off',low:'Low',high:'High',xhigh:'XHigh'};
+let saving=false,seq=0;
+function modeUI(d){
+ if(saving)return;
+ const m=d.selection||'client';
+ for(const b of $('efforts').children){const on=String(b.dataset.value===m);if(b.getAttribute('aria-pressed')!==on)b.setAttribute('aria-pressed',on);if(b.disabled!==!d.selection)b.disabled=!d.selection}
+ const ready=d.online&&d.mode_control;
+ set('confirmed',!d.selection?'연결 중':(ready?'다음 요청 · ':'다음 서버 시작 시 · ')+names[m]);
+ const text=m==='client'?'요청에 설정이 없으면 Low를 사용합니다.':'클라이언트의 추론 설정을 덮어씁니다.';
+ set('hint',text+'　E75·F75 채팅 요청에 공통 적용 · 진행 중인 요청 유지'+(d.last_mode?'　최근 응답 요청 '+names[d.last_mode]:''));
+}
+$('efforts').onclick=async e=>{
+ const mode=e.target.dataset.value;if(saving||!mode)return;
+ seq++;saving=true;set('confirmed','저장 중…');for(const b of $('efforts').children)b.disabled=true;
+ try{
+ const r=await fetch('/mode',{method:'POST',headers:{'Content-Type':'application/json','X-LLM-Monitor':'1'},body:JSON.stringify({mode})});
+ if(!r.ok||(await r.json()).mode!==mode)throw Error();
+ last.selection=mode;saving=false;modeUI(last)
+ }catch{saving=false;modeUI(last||{});set('confirmed','저장 실패 · 다시 시도하세요')}
+};
+function showCores(d){
+ const values=d.coreUsage||[], allowed=d.allowedCpus, grid=$('coreGrid');
+
+ if(grid.children.length!==values.length){
+  grid.replaceChildren(...values.map((_,i)=>{
+   const cell=document.createElement('div');
+   cell.className='coreCell';
+   cell.innerHTML=String(i).padStart(2,'0')+'<small></small>';
+   return cell;
+  }));
+ }
+ values.forEach((v,i)=>{
+  const cell=grid.children[i], ok=allowed?.includes(i);
+  if(cell.level===v&&cell.allowed===ok)return;
+  cell.level=v;cell.allowed=ok;
+  const label=ok==null?'추론 배정 미확인':ok?'추론 허용':'추론 제외';
+  cell.style.setProperty('--rgb',ok==null?'155 170 189':ok?'50 255 191':'255 149 46');
+  cell.style.setProperty('--level',Math.max(0,Math.min(100,v))+'%');
+  write(cell.lastElementChild,Math.round(v)+'%');
+  cell.title='CPU '+i+' · '+label+' · 전체 사용률 '+fmt(v,1)+'%';
+ });
+}
+function draw(d){
+ showCores(d);
+ modeUI(d);
+ last=d;let r=d.current||d.rows?.[0],active=d.active>0||!!d.current;
+ set('source',d.online?(d.metrics?'● llama.cpp Metrics':'● 엔진 로그'):'서버 연결 대기');set('clock',new Date().toLocaleTimeString('ko-KR'));
+ set('name',(d.profile||'로컬 모니터'));set('badge',d.online?(active?'처리 중':'대기 중'):d.stage==='loading'?'적재 중':'연결 없음');
+ set('mode',d.online?'MTP '+(d.mtp?'ON':'OFF')+'　·　'+d.threads+' 스레드　·　'+fmt(d.ctx)+' 컨텍스트':'시스템 모니터링 중 · 추론 통계는 Agent75 연결 시 표시됩니다.');
+ set('speedTitle',d.current?'생성 속도 · 최근 3초':'최근 완료 속도');set('speed',fmt(r?.rate,1)+' tok/s');set('avg',d.avg?'엔진 평균 '+fmt(d.avg,1)+' tok/s':'엔진 로그 기준');
+ set('inp',fmt(d.inp));set('out',fmt(d.out));set('queue',fmt(d.active)+' / '+fmt(d.queue));set('done','완료 '+fmt(d.done)+'건');
+ let used=r?r.tokens+r.generated:0;set('ctxTitle',(d.current?'현재':'최근')+' 요청 컨텍스트');set('ctx',r?fmt(used)+' / '+fmt(r.ctx)+' · '+fmt(used/r.ctx*100,1)+'%':'요청 대기');$('ctxbar').style.width=(r?Math.min(100,used/r.ctx*100):0)+'%';
+ set('task',r?'#'+r.id+'　입력 '+fmt(r.tokens)+'　생성 '+(d.current&&!r.generated?'집계 중':fmt(r.generated))+(r.duration?'　'+fmt(r.duration,2)+'초':''):'');
+ set('power',d.gpu==null?'':'GPU '+fmt(d.watts)+' W · '+fmt(d.temp)+' °C');
+ for(const update of meters)update(d);
+ set('llm',d.draft?'초안 채택 '+fmt(100*d.accepted/d.draft,1)+'%':'');
+ const {cpu,llmcpu,gpu,temp,ssd_read,ssd_write}=d;
+ history60.push({cpu,llmcpu,gpu,temp,ssd_read,ssd_write,t:Date.now()});
+ while(history60[0].t<Date.now()-60000)history60.shift();
+ paint();rows(d)
+}
+const charts=new Map([[$('chart'),plot],[$('tempChart'),plotTemp],[$('ssdChart'),plotSsd]]);
+const visible=new Set(charts.keys());
+function paint(){if(!document.hidden)for(const c of visible)charts.get(c)()}
+const observer=new IntersectionObserver(entries=>{
+ for(const e of entries){
+  if(e.isIntersecting){visible.add(e.target);if(!document.hidden)charts.get(e.target)()}
+  else visible.delete(e.target)
+ }
+});
+for(const c of charts.keys())observer.observe(c);
+let refreshTimer,polling=false;
+async function tick(){
+ clearTimeout(refreshTimer);
+ if(document.hidden||polling)return;
+ polling=true;
+ try{
+  const token=seq,r=await fetch('/data',{cache:'no-store'}),d=await r.json();
+  if(!document.hidden&&token===seq&&!saving)draw(d)
+ }catch{set('source','연결 끊김 · 바로가기로 다시 열기');set('badge','갱신 중단')}
+ finally{polling=false;if(!document.hidden)refreshTimer=setTimeout(tick,1000)}
+}
+let frame;
+window.onresize=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(paint)};
+function duration(v){
+ if(!v)return '0초';
+ if(v<60)return fmt(v,1)+'초';
+ const s=Math.round(v),h=Math.floor(s/3600),m=Math.floor(s%3600/60);
+ return (h?h+'시간 ':'')+(m?m+'분 ':'')+(s%60?s%60+'초':'')
+}
+let serial=0;
+async function usage(){
+ const id=++serial,q=new URLSearchParams(['period','scope','profile'].map(k=>[k,$(k).value]));
+ $('csv').href='/history.csv?'+q;
+ try{
+ const r=await fetch('/history?'+q,{cache:'no-store'});if(!r.ok)throw Error();
+ const h=await r.json();if(id!==serial)return;
+ const since=h.first?new Date(h.first*1000).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+ set('summary',h.seconds?'관측 '+duration(h.seconds)+' · 첫 기록 '+since+'\nGPU 전력량 추정 '+fmt(h.wh,2)+' Wh':'선택한 조건에 아직 측정값이 없습니다.');
+ $('usageRows').innerHTML=Object.entries({cpu:'CPU 전체',llmcpu:'추론 CPU',gpu:'GPU',vram:'VRAM 점유',ram:'RAM 점유'}).map(([k,n])=>{
+ const x=h[k];if(!x)return '';
+ const p=x.full*100/x.seconds;
+ return '<tr><td>'+n+'</td><td>'+fmt(x.mean,1)+'%</td><td>'+fmt(x.peak,1)+'%</td><td>'+duration(x.full)+'</td><td class="mint">'+(p>0&&p<.01?'&lt;0.01':fmt(p,2))+'%</td></tr>'
+ }).join('')
+ }catch{set('summary','누적 기록 연결을 확인하세요.')}
+}
+for(let k of ['period','scope','profile'])$(k).onchange=usage;
+function resume(){
+ clearTimeout(refreshTimer);
+ if(!document.hidden){tick();usage()}
+}
+document.addEventListener('visibilitychange',resume);
+resume();
+setInterval(()=>{if(!document.hidden)usage()},10000);
+// Keep an offline monitor reachable while the app is minimized.
+setInterval(()=>{if(document.hidden)fetch('/identity',{cache:'no-store'}).catch(()=>{})},60000)
+</script></html>
