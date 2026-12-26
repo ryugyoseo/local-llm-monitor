@@ -9,6 +9,7 @@ import psutil
 
 HOME = Path(__file__).resolve().parent
 sys.path.insert(0, str(HOME))
+from collections import deque
 from usage_history import History
 import reasoning
 from urllib.parse import parse_qs, urlsplit
@@ -301,6 +302,11 @@ def collect(server):
             sample = dict(online=False, stage="error")
         with lock:
             server.data = sample
+            if "at" in sample:
+                point = {k: sample.get(k) for k in (
+                    "cpu", "llmcpu", "gpu", "temp", "ssd_read", "ssd_write"
+                )}
+                server.recent.append(dict(point, t=int(sample["at"] * 1000)))
             try:
                 server.history.add(sample)
                 if not sample.get("online") or start - server.history.saved >= 15:
@@ -364,11 +370,12 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/":
             data = (HOME / "index.html").read_bytes()
             mime = "text/html"
-        elif self.path == "/data":
+        elif url.path == "/data":
             self.server.last_data = time.monotonic()
             with lock:
                 data = json.dumps(
-                    self.server.data | {"selection": reasoning.get_mode()},
+                    self.server.data | {"selection": reasoning.get_mode()}
+                    | ({"recent": list(self.server.recent)} if url.query == "recent=1" else {}),
                     allow_nan=False,
                 ).encode()
                 mime = "application/json"
@@ -462,6 +469,7 @@ def main():
         Path(os.environ["LOCALAPPDATA"]) / "LLMBench/usage.sqlite3"
     )
     server.storage_error = False
+    server.recent = deque(maxlen=61)
     server.data = {}
     threading.Thread(target=collect, args=(server,), daemon=True).start()
     server.timeout = 2

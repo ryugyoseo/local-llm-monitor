@@ -38,10 +38,23 @@ section{background:#101c29;border:1px solid var(--line);border-radius:14px;paddi
 .coreKey{display:flex;flex-wrap:wrap;gap:5px 14px;color:var(--ink);font-size:12px}
 @media(max-width:990px){.cards{grid-template-columns:1fr 1fr}.corePanel{grid-column:1/-1}}
 @media(max-width:550px){#coreGrid{grid-template-columns:repeat(6,1fr)}.cards{grid-template-columns:1fr}.coreKey{gap:6px}}
+header{flex-wrap:wrap;padding-bottom:6px}#hero{margin:0}h1{font-size:17px;margin:0}#badge{padding:4px 11px;font-size:12px}
+main{padding:8px 16px}#reasonPanel{margin:6px 0;padding:5px 12px}#efforts button{padding:4px 11px}
+.cards,.grid{gap:8px}.grid{margin:8px 0}.cards section,.grid>section{padding:8px 12px}
+.stat{gap:2px}#coreGrid{margin:4px 0;gap:3px}.coreCell{height:36px}.coreCell small{margin:0}
+.loadRow{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;font-size:12px;white-space:nowrap}
+.grid canvas{height:clamp(78px,11vh,112px);margin:5px 0}
+#chart{height:clamp(96px,15vh,160px)}
+.ctxHeader+.track{margin:5px 0!important}
+.resource{margin-top:5px}.resource .row{margin-bottom:2px;font-size:12px}.track{height:5px}
+#usage{padding-top:7px;margin-top:8px}#usage .usageInfo{display:block;text-align:left;margin:4px 0;line-height:1.4}
+#summary{display:block;text-align:left}#usage .scroll{margin-top:2px}
+#usage td,#usage th{padding:3px 4px;font-size:12px}
+select,#csv{padding:3px 5px}
+@media(min-width:851px) and (max-width:990px){.cards{grid-template-columns:1fr 1.2fr 2.3fr}.corePanel{grid-column:auto}.coreCell{font-size:10px}.stat .row{font-size:12px}.loadRow{font-size:11px}h2{font-size:13px}}
 </style>
 <main>
-<header><b><svg width="33" height="33" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#173e3b"/><path d="M5 19H11L15 9L21 27L25 16H31" stroke="#5de6bb" fill="none" stroke-width="3" stroke-linejoin="round"/></svg>LLM Monitor</b><div><span id="source">연결 확인 중</span><small id="clock"></small></div></header>
-<div class="row" id="hero"><div><h1 id="name">로컬 모니터</h1><div class="note" id="mode"></div></div><div><span id="badge">연결 중</span></div></div>
+<header><b><svg width="33" height="33" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#173e3b"/><path d="M5 19H11L15 9L21 27L25 16H31" stroke="#5de6bb" fill="none" stroke-width="3" stroke-linejoin="round"/></svg>LLM Monitor</b><div class="row" id="hero"><h1 id="name">Qwen4</h1><span id="badge">연결 중</span></div><div><span id="source">연결 확인 중</span><small id="clock"></small></div></header>
 <section id="reasonPanel">
 <div class="row"><div><h2>추론 모드 <small id="confirmed" aria-live="polite"></small></h2></div>
 <div id="efforts" role="group" aria-label="다음 요청의 추론 모드">
@@ -50,36 +63,31 @@ section{background:#101c29;border:1px solid var(--line);border-radius:14px;paddi
 <button data-value="low" title="짧은 질문">Low</button>
 <button data-value="high" title="복잡한 코드 분석">High</button>
 <button data-value="xhigh" title="가장 높은 추론 강도">XHigh</button></div></div>
-<div class="note" id="hint"></div></section>
+</section>
 <div class="cards">
-<section class="stat"><div class="row"><h2>누적 토큰</h2><small>이번 세션</small></div>
+<section class="stat"><div class="row"><h2 title="입력 캐시 제외 · 추론 포함">누적 토큰</h2><small>이번 세션</small></div>
 <div class="row"><span>처리 입력</span><b class="blue" id="inp">—</b></div>
 <div class="row"><span>생성</span><b class="mint" id="out">—</b></div>
-<small>입력 캐시 제외 · 추론 포함</small></section>
+</section>
 <section class="stat"><div class="row"><h2>요청 현황</h2><small id="done"></small></div>
 <div class="row"><span id="speedTitle">최근 완료 속도</span><b class="mint" id="speed">—</b></div>
 <div class="row"><span>처리 중 / 대기</span><b class="blue" id="queue">—</b></div>
 <small id="avg"></small></section>
-<section class="corePanel"><div class="row"><h2 id="coreTitle">CPU 코어 활동</h2></div>
+<section class="corePanel"><div class="row"><h2 id="coreTitle">CPU 코어 활동 - Intel Core Ultra 7 270K Plus_24코어</h2></div>
 <div id="coreGrid"></div>
 <div class="coreKey"><span style="color:#32ffbf">● 추론 허용</span><span style="color:#ff952e">■ 추론 제외</span></div></section>
 </div>
 <div class="grid">
-<section><div class="row"><h2>실시간 부하</h2><small>최근 60초</small></div>
-<div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums">
+<section><div class="loadRow"><h2>실시간 부하</h2><small>최근 60초</small>
 <span class="mint">● CPU 전체 <b id="load-cpu">—</b></span>
-<span title="전체 CPU 시간 중 llama-server.exe가 사용한 비율입니다." style="color:#d2a1ff;cursor:help">● 추론 CPU <b id="load-llmcpu">—</b></span>
+<span title="전체 CPU 24코어 중 llama-server.exe가 사용한 비율입니다. 50%는 12코어를 완전히 사용한 것과 같은 CPU 시간입니다." style="color:#d2a1ff;cursor:help">● 추론 CPU <b id="load-llmcpu">—</b></span>
 <span class="blue">● GPU <b id="load-gpu">—</b></span>
 </div>
-<canvas id="chart" style="height:190px;margin:8px 0" aria-label="최근 60초 CPU 전체, 추론 CPU, GPU 사용률. 전체 사용률 기준 100%"></canvas>
-<div style="display:flex;gap:6px 18px;flex-wrap:wrap;margin-bottom:18px;font-size:12px">
-<span style="color:#ff8585"><i style="display:inline-block;width:19px;border-top:2px dashed;vertical-align:middle"></i> CPU 전체 사용률 100%</span>
-<span style="color:#ffbd73"><i style="display:inline-block;width:19px;border-top:2px dashed;vertical-align:middle"></i> 추론 CPU 허용 한도 75%</span>
-</div>
-<div class="row" style="margin-top:8px"><h2>GPU 온도</h2><small><span style="color:#ff9d6b">●</span> 최근 60초 · °C</small></div>
-<canvas id="tempChart" style="height:110px"></canvas>
-<div class="row" style="margin-top:8px"><h2>SSD 사용량</h2><small><span style="color:#7fd4c1">● 읽기</span>　<span style="color:#e6a1c8">● 쓰기</span>　최근 60초 · MB/s</small></div>
-<canvas id="ssdChart" style="height:110px"></canvas>
+<canvas id="chart" title="점선 기준 · CPU 전체 100% / 추론 CPU 허용 한도 75%" aria-label="최근 60초 CPU 전체, 추론 CPU, GPU 사용률. 전체 사용률 기준 100%"></canvas>
+<div class="row"><h2>GPU 온도</h2><small><span style="color:#ff9d6b">●</span> °C</small></div>
+<canvas id="tempChart"></canvas>
+<div class="row"><h2>SSD 사용량</h2><small><span style="color:#7fd4c1">● 읽기</span>　<span style="color:#e6a1c8">● 쓰기</span>　MB/s</small></div>
+<canvas id="ssdChart"></canvas>
 <div class="row ctxHeader"><h2 id="ctxTitle">컨텍스트</h2><small id="ctx"></small></div>
 <div class="track" style="margin:10px 0"><div class="bar" id="ctxbar"></div></div>
 <div class="sub" id="task"></div></section>
@@ -91,13 +99,13 @@ section{background:#101c29;border:1px solid var(--line);border-radius:14px;paddi
 <select id="scope" aria-label="상태"><option value="all">전체 가동</option><option value="active">요청 처리 중</option><option value="idle">대기 중</option></select>
 <select id="profile" aria-label="모델"><option value="all">전체 모델</option><option value="E">E75</option><option value="F">F75</option></select>
 <a id="csv" href="/history.csv">CSV 저장 ↓</a></div></div>
-<div class="note usageInfo"><span id="summary">기록 확인 중</span><span>약 1초 간격 표본 기준 추정<br>95% 이상에는 100% 포함</span></div>
+<div class="note usageInfo"><span id="summary">기록 확인 중</span></div>
 <div class="scroll"><table><thead><tr><th>측정 항목</th><th>평균</th><th>최대</th><th>100% 시간</th><th>100% 비율</th></tr></thead><tbody id="usageRows"></tbody></table></div>
 </div></section>
 </div>
 <section><div class="row"><h2>최근 요청</h2><small>최대 20건</small></div>
 <div class="scroll"><table><thead><tr><th>요청 ID</th><th>입력</th><th>생성</th><th>tok/s</th><th>처리 시간</th></tr></thead><tbody id="rows"></tbody></table></div></section>
-<footer>이 PC에서만 표시 · 약 1초마다 갱신 · 요청 본문 수집 없음<br>현재 요청의 토큰 수는 엔진 로그 주기로 갱신됩니다. 추론 전용 토큰 수, 도구 실행 결과, 답변의 정확도는 공식 지표만으로 판단할 수 없습니다.</footer>
+<footer>로컬 전용 · 1초 간격 · 요청 본문 미수집</footer>
 </main>
 <script>
 const $=i=>document.getElementById(i);
@@ -108,6 +116,7 @@ function fmt(v,d=0){
  formats[d]??=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:d,minimumFractionDigits:d});
  return formats[d].format(v)
 }
+let needRecent=true;
 const history60=[];let previous='',last;
 function prepareCanvas(c,w,h,z){
  const width=Math.round(w*z),height=Math.round(h*z);
@@ -124,7 +133,7 @@ function prepareCanvas(c,w,h,z){
 function plot(){
  const c=$('chart'),w=c.clientWidth,h=c.clientHeight,z=devicePixelRatio||1;
  const g=prepareCanvas(c,w,h,z),now=Date.now(),lastPoint=history60.at(-1);
- const y=v=>24+(100-v)*(h-34)/100;
+ const y=v=>10+(100-v)*(h-20)/100;
  g.textBaseline='middle';
  for(const p of [100,75,50,25,0]){
   const rule=p===100?'#ff8585':p===75?'#ffbd73':null;
@@ -201,8 +210,6 @@ function modeUI(d){
  for(const b of $('efforts').children){const on=String(b.dataset.value===m);if(b.getAttribute('aria-pressed')!==on)b.setAttribute('aria-pressed',on);if(b.disabled!==!d.selection)b.disabled=!d.selection}
  const ready=d.online&&d.mode_control;
  set('confirmed',!d.selection?'연결 중':(ready?'다음 요청 · ':'다음 서버 시작 시 · ')+names[m]);
- const text=m==='client'?'요청에 설정이 없으면 Low를 사용합니다.':'클라이언트의 추론 설정을 덮어씁니다.';
- set('hint',text+'　E75·F75 채팅 요청에 공통 적용 · 진행 중인 요청 유지'+(d.last_mode?'　최근 응답 요청 '+names[d.last_mode]:''));
 }
 $('efforts').onclick=async e=>{
  const mode=e.target.dataset.value;if(saving||!mode)return;
@@ -240,8 +247,7 @@ function draw(d){
  modeUI(d);
  last=d;let r=d.current||d.rows?.[0],active=d.active>0||!!d.current;
  set('source',d.online?(d.metrics?'● llama.cpp Metrics':'● 엔진 로그'):'서버 연결 대기');set('clock',new Date().toLocaleTimeString('ko-KR'));
- set('name',(d.profile||'로컬 모니터'));set('badge',d.online?(active?'처리 중':'대기 중'):d.stage==='loading'?'적재 중':'연결 없음');
- set('mode',d.online?'MTP '+(d.mtp?'ON':'OFF')+'　·　'+d.threads+' 스레드　·　'+fmt(d.ctx)+' 컨텍스트':'시스템 모니터링 중 · 추론 통계는 Agent75 연결 시 표시됩니다.');
+ set('name','Qwen4 · '+(d.profile||'Agent 75'));set('badge',d.online?(active?'처리 중':'대기 중'):d.stage==='loading'?'적재 중':'연결 없음');
  set('speedTitle',d.current?'생성 속도 · 최근 3초':'최근 완료 속도');set('speed',fmt(r?.rate,1)+' tok/s');set('avg',d.avg?'엔진 평균 '+fmt(d.avg,1)+' tok/s':'엔진 로그 기준');
  set('inp',fmt(d.inp));set('out',fmt(d.out));set('queue',fmt(d.active)+' / '+fmt(d.queue));set('done','완료 '+fmt(d.done)+'건');
  let used=r?r.tokens+r.generated:0;set('ctxTitle',(d.current?'현재':'최근')+' 요청 컨텍스트');set('ctx',r?fmt(used)+' / '+fmt(r.ctx)+' · '+fmt(used/r.ctx*100,1)+'%':'요청 대기');$('ctxbar').style.width=(r?Math.min(100,used/r.ctx*100):0)+'%';
@@ -250,8 +256,15 @@ function draw(d){
  for(const update of meters)update(d);
  set('llm',d.draft?'초안 채택 '+fmt(100*d.accepted/d.draft,1)+'%':'');
  const {cpu,llmcpu,gpu,temp,ssd_read,ssd_write}=d;
- history60.push({cpu,llmcpu,gpu,temp,ssd_read,ssd_write,t:Date.now()});
- while(history60[0].t<Date.now()-60000)history60.shift();
+ if(Array.isArray(d.recent)){
+  history60.length=0;
+  history60.push(...d.recent);
+  needRecent=false;
+ }else if(d.at){
+  const t=Math.floor(d.at*1000);
+  if(!history60.length||t>history60.at(-1).t)history60.push({cpu,llmcpu,gpu,temp,ssd_read,ssd_write,t});
+ }
+ while(history60.length&&history60[0].t<Date.now()-60000)history60.shift();
  paint();rows(d)
 }
 const charts=new Map([[$('chart'),plot],[$('tempChart'),plotTemp],[$('ssdChart'),plotSsd]]);
@@ -270,7 +283,8 @@ async function tick(){
  if(document.hidden||polling)return;
  polling=true;
  try{
-  const token=seq,r=await fetch('/data',{cache:'no-store'}),d=await r.json();
+  const recover=needRecent||Date.now()-(history60.at(-1)?.t||0)>2400;
+  const token=seq,r=await fetch(recover?'/data?recent=1':'/data',{cache:'no-store'}),d=await r.json();
   if(!document.hidden&&token===seq&&!saving)draw(d)
  }catch{set('source','연결 끊김 · 바로가기로 다시 열기');set('badge','갱신 중단')}
  finally{polling=false;if(!document.hidden)refreshTimer=setTimeout(tick,1000)}
@@ -301,6 +315,7 @@ async function usage(){
 }
 for(let k of ['period','scope','profile'])$(k).onchange=usage;
 function resume(){
+ needRecent=true;
  clearTimeout(refreshTimer);
  if(!document.hidden){tick();usage()}
 }

@@ -2,8 +2,9 @@
 
 Windows에서 CPU와 코어별 부하, RAM, 디스크 읽기·쓰기 속도를 1초 간격으로 확인하는 한국어 대시보드입니다. NVIDIA NVML을 사용할 수 있으면 첫 번째 GPU의 사용률, 온도, 전력과 VRAM도 표시합니다.
 
-<img width="2560" height="1452" alt="image" src="https://github.com/user-attachments/assets/bbb6b482-8837-45dc-b53a-531ec866d8b7" />
+![Qwen4 E75-64K가 응답을 생성하는 동안의 코어별 부하, 생성 속도, 컨텍스트 및 누적 사용률](docs/dashboard.png)
 
+대시보드 서버는 창을 최소화해도 최근 60초의 측정값을 메모리에 보관합니다. 화면으로 돌아오면 CPU·GPU 부하, GPU 온도, 디스크 읽기·쓰기 그래프가 복원됩니다. 추론 서버가 가동 중일 때의 누적 사용률은 별도로 SQLite에 저장됩니다.
 
 ## 실행
 
